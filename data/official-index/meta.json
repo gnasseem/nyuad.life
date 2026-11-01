@@ -2,12 +2,12 @@
   "version": 2,
   "model": "voyage-3.5",
   "dimensions": 1024,
-  "builtAt": "2026-10-25T08:48:15.774Z",
-  "posts": 5427,
+  "builtAt": "2026-11-01T10:49:47.266Z",
+  "posts": 5442,
   "comments": 0,
-  "chunks": 17721,
+  "chunks": 17698,
   "quantization": "int8",
-  "newestPost": "2026-10-25T08:26:25.275Z",
+  "newestPost": "2026-11-01T10:28:22.606Z",
   "oldestPost": "2026-09-30T18:24:37.292Z",
   "provider": "voyage"
 }
