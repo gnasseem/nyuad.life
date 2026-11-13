@@ -46,7 +46,7 @@ import { normalizeCode } from '../lib/html.ts';
 import { embedderForIndex } from '../lib/embeddings.ts';
 import { geminiConfig } from '../lib/gemini.ts';
 import { ApiError, clientIp, clientKey, queryString, rateLimit, readJson, route, sendJson, type ApiRequest } from '../lib/http.ts';
-import { accountKey, checkAccessCode, clearEmailSession, emailNetId, emailSession, otpDigest, requireEmailSession, sendLoginCode, setEmailSession } from '../lib/auth.ts';
+import { accountKey, clearEmailSession, emailNetId, emailSession, hasPass, otpDigest, requireEmailSession, sendLoginCode, setEmailSession } from '../lib/auth.ts';
 import { claimedIdentity, limitDurably, NETID_TAKEN, ownerOf, requireMember, requireProfile } from '../lib/identity.ts';
 import { reviewPost, screenPost, type PostKind, type ReviewedKind } from '../lib/moderation.ts';
 import { providersFromEnv, warmModels } from '../lib/providers.ts';
@@ -61,7 +61,7 @@ export default route(['GET', 'POST'], async (req, res) => {
   if (!store) throw new ApiError(503, 'The board is not set up on this server.', 'board_unavailable');
   const body: Body = req.method === 'POST' ? await readJson<Body>(req) : {};
   const op = String(req.method === 'POST' ? body.op ?? '' : queryString(req, 'op')).trim();
-  if (['auth_send', 'auth_verify', 'auth_code', 'auth_logout'].includes(op) && req.method !== 'POST') throw new ApiError(405, 'Use POST for login operations.', 'method_not_allowed');
+  if (['auth_send', 'auth_verify', 'auth_pass', 'auth_logout'].includes(op) && req.method !== 'POST') throw new ApiError(405, 'Use POST for login operations.', 'method_not_allowed');
   if (op === 'auth_send') {
     rateLimit(req, 10, 2, 'email-send');
     const netId = emailNetId(body.email);
@@ -87,13 +87,13 @@ export default route(['GET', 'POST'], async (req, res) => {
     sendJson(res, 200, { netId, key, profile: profile ? publicProfile(profile) : null });
     return;
   }
-  if (op === 'auth_code') {
-    // Anyone with the shared access code gets in under the NetID they give, without an email round trip.
-    rateLimit(req, 10, 5, 'access-code');
-    await limitDurably(store, `code-ip:${clientKey(clientIp(req))}`, 30, 3_600, 'Too many tries from this network. Try again in an hour.');
+  if (op === 'auth_pass') {
+    // Anyone holding the maintenance page's pass gets in under the NetID they give, without an email round trip.
+    rateLimit(req, 10, 5, 'pass-login');
+    if (!hasPass(req)) throw new ApiError(403, 'Open the site through its front page first.', 'pass_required');
+    await limitDurably(store, `pass-ip:${clientKey(clientIp(req))}`, 30, 3_600, 'Too many tries from this network. Try again in an hour.');
     const netId = emailNetId(body.netId ?? body.email);
-    checkAccessCode(body.code);
-    if (adminConfig().has(netId)) throw new ApiError(403, 'Administrators log in with their NYU email.', 'admin_email_required');
+    if (adminConfig().has(netId)) throw new ApiError(403, 'Administrators log in with their NYU email: use the link below.', 'admin_email_required');
     if (await store.isBanned(netId)) throw new ApiError(403, 'This account can no longer use the site.', 'banned');
     const key = accountKey(netId);
     await store.rebindProfile(netId, ownerOf(key), key);

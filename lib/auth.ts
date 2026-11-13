@@ -45,15 +45,13 @@ export function setEmailSession(req: IncomingMessage, res: ServerResponse, netId
   addCookies(res, [cookie(req, seal(secret(), session), SESSION_MS / 1000)]);
   return key;
 }
-/**
- * The shared access code (ROR_ACCESS_CODE) that lets anyone who has it in without verifying an NYU email. Compared
- * case-insensitively and in constant time. Throws when the code is wrong or none is configured.
- */
-export function checkAccessCode(input: unknown, env: NodeJS.ProcessEnv = process.env): void {
-  const expected = (env.ROR_ACCESS_CODE ?? '').trim().toLowerCase();
-  if (expected.length < 6) throw new ApiError(503, 'Access codes are not set up on this server yet.', 'auth_unavailable');
-  const digest = (value: string) => createHash('sha256').update(value).digest();
-  if (!timingSafeEqual(digest(String(input ?? '').trim().toLowerCase()), digest(expected))) throw new ApiError(400, 'That access code is not right.', 'bad_access_code');
+/** The maintenance page's pass (api/unlock.ts); vercel.json serves the app only to holders. Must match vercel.json. */
+export const PASS_COOKIE = 'nyuad_pass';
+export const PASS_TOKEN = '408c4a6fc5d61265a1026aa768943c5d82c4fbbae2ebe051';
+/** Whether the request carries the pass, which is all it takes to use the site for now: no email login. */
+export function hasPass(req: IncomingMessage): boolean {
+  const given = readCookies(req).get(PASS_COOKIE) ?? '';
+  return given.length === PASS_TOKEN.length && timingSafeEqual(Buffer.from(given), Buffer.from(PASS_TOKEN));
 }
 export function clearEmailSession(req: IncomingMessage, res: ServerResponse): void { addCookies(res, [cookie(req, '', 0)]); }
 function cookie(req: IncomingMessage, value: string, seconds: number): string {

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { accountKey, otpDigest, setEmailSession } from './auth.ts';
+import { accountKey, otpDigest, PASS_TOKEN, setEmailSession } from './auth.ts';
 import { boardStore } from './board-store.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { resetAnswerCache } from './answer-cache.ts';
@@ -385,22 +385,19 @@ describe('api', () => {
     expect((await getJson(`${apiUrl}/api/admin?op=me`, { headers })).admin).toBe(false);
   });
 
-  it('lets anyone with the access code in under their NetID, but never as an administrator', async () => {
-    const enter = (netId: string, code: string) => fetch(`${apiUrl}/api/board`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'auth_code', netId, code }) });
-    delete process.env.ROR_ACCESS_CODE;
-    expect((await enter('cod1234', 'letmein')).status).toBe(503);
-    process.env.ROR_ACCESS_CODE = 'Falcon-Tide-42';
-    expect((await enter('cod1234', 'wrong-code')).status).toBe(400);
-    const success = await enter('cod1234', ' falcon-tide-42 ');
+  it('lets pass holders in under their NetID without email, but never as an administrator', async () => {
+    const enter = (netId: string, cookie?: string) => fetch(`${apiUrl}/api/board`, { method: 'POST', headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, body: JSON.stringify({ op: 'auth_pass', netId }) });
+    expect((await enter('pas1234')).status).toBe(403);
+    expect((await enter('pas1234', 'nyuad_pass=wrong')).status).toBe(403);
+    const pass = `nyuad_pass=${PASS_TOKEN}`;
+    const success = await enter('pas1234', pass);
     expect(success.status).toBe(200);
     const cookie = success.headers.get('set-cookie')!.split(';')[0]!;
-    expect(((await success.json()) as { netId: string }).netId).toBe('cod1234');
-    expect((await getJson(`${apiUrl}/api/board?op=auth_me`, { headers: { cookie } })).netId).toBe('cod1234');
-    process.env.ROR_ADMIN_NETIDS = 'cod1234';
+    expect((await getJson(`${apiUrl}/api/board?op=auth_me`, { headers: { cookie } })).netId).toBe('pas1234');
+    process.env.ROR_ADMIN_NETIDS = 'pas1234';
     expect((await getJson(`${apiUrl}/api/admin?op=me`, { headers: { cookie } })).admin).toBe(false);
-    expect((await enter('cod1234', 'falcon-tide-42')).status).toBe(403);
+    expect((await enter('pas1234', pass)).status).toBe(403);
     process.env.ROR_ADMIN_NETIDS = '';
-    delete process.env.ROR_ACCESS_CODE;
   });
 
   it('uses the verified account on multiple devices and rejects impersonation', async () => {

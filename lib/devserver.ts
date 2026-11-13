@@ -68,8 +68,9 @@ export function createApiServer(options: DevServerOptions = {}): Server {
       res.end('<p style="font-family:system-ui;padding:2rem">The API is running. Run <code>npm run build</code> to serve the web app from here, or <code>npx vite</code> for live development.</p>');
       return;
     }
-    let file = path.join(dist, pathname === '/' ? 'index.html' : pathname);
-    if (!file.startsWith(dist) || !existsSync(file) || statSync(file).isDirectory()) file = path.join(dist, 'index.html');
+    // The app lives at app.html (index.html is gone so production can choose it or the closed page by cookie).
+    let file = path.join(dist, pathname === '/' ? 'app.html' : pathname);
+    if (!file.startsWith(dist) || !existsSync(file) || statSync(file).isDirectory()) file = path.join(dist, 'app.html');
     res.statusCode = 200;
     res.setHeader('content-type', MIME[path.extname(file)] ?? 'application/octet-stream');
     res.end(readFileSync(file));

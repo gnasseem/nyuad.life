@@ -113,7 +113,7 @@ export function Welcome({ tour, reason, onToured, onDone }: { tour: boolean; rea
     >
       <div className="welcome-head">
         <div className="welcome-brand"><Wordmark /></div>
-        {stop && <button type="button" className="welcome-skip" onClick={() => go(last)}>Log in <IconArrow /></button>}
+        {stop && <button type="button" className="welcome-skip" onClick={() => go(last)}>Get started <IconArrow /></button>}
       </div>
 
       {stop ? (
@@ -138,8 +138,8 @@ export function Welcome({ tour, reason, onToured, onDone }: { tour: boolean; rea
       ) : (
         <div className="welcome-signup-wrap">
           <div className="welcome-signup">
-            <h2 id="welcome-title" tabIndex={-1}>Log in to nyuad.life</h2>
-            <p>{reason || 'Enter your NetID and the access code to get in.'}</p>
+            <h2 id="welcome-title" tabIndex={-1}>Welcome to nyuad.life</h2>
+            <p>{reason || 'Tell us who you are to get started. No login needed.'}</p>
             <ProfileForm onDone={onDone} submitLabel="Get started" steps />
             <p className="welcome-note">{INDEPENDENT}</p>
           </div>
@@ -155,7 +155,7 @@ export function Welcome({ tour, reason, onToured, onDone }: { tour: boolean; rea
                 <IconBack />
               </button>
               <button type="button" className="welcome-next" onClick={() => go(index + 1)}>
-                {index === last - 1 ? 'Log in' : 'Next'} <IconArrow />
+                {index === last - 1 ? 'Get started' : 'Next'} <IconArrow />
               </button>
             </div>
           </>

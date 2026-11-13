@@ -640,8 +640,8 @@ export const api = {
     me: () => request<{ netId: string; key: string; profile: Profile | null }>('/api/board?op=auth_me'),
     send: (email: string) => post<{ email: string }>('/api/board', { op: 'auth_send', email }),
     verify: (email: string, code: string) => post<{ netId: string; key: string; profile: Profile | null }>('/api/board', { op: 'auth_verify', email, code }),
-    /** Logs in with the shared access code under the given NetID; no email is sent. */
-    code: (netId: string, code: string) => post<{ netId: string; key: string; profile: Profile | null }>('/api/board', { op: 'auth_code', netId, code }),
+    /** Logs in under the given NetID on the strength of the maintenance pass cookie; no email is sent. */
+    pass: (netId: string) => post<{ netId: string; key: string; profile: Profile | null }>('/api/board', { op: 'auth_pass', netId }),
     logout: () => post<{ ok: boolean }>('/api/board', { op: 'auth_logout' }),
   },
   board: {
