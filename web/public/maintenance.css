@@ -150,3 +150,50 @@ h1 {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; }
   .trains { display: none; }
 }
+
+/* The back door (maintenance.js): four invisible corner buttons, then a quiet code box. */
+.corner {
+  position: fixed;
+  z-index: 10;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  opacity: 0;
+  cursor: default;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.corner.tl { top: 0; left: 0; }
+.corner.tr { top: 0; right: 0; }
+.corner.br { bottom: 0; right: 0; }
+.corner.bl { bottom: 0; left: 0; }
+
+.pass {
+  position: fixed;
+  z-index: 11;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  animation: rise 0.4s var(--ease) both;
+}
+.pass[hidden] { display: none; }
+.pass input {
+  width: 180px;
+  padding: 9px 12px;
+  border: 1px solid var(--rule-2);
+  border-radius: 10px;
+  background: var(--plate);
+  color: var(--ink);
+  font: 500 16px/1.2 var(--text);
+  text-align: center;
+  outline: none;
+  box-shadow: 0 10px 24px -16px rgba(11, 18, 48, 0.5);
+}
+.pass input:focus { border-color: var(--ink-3); }
+.pass.wrong input { animation: shake 0.35s ease; border-color: var(--scarlet); }
+@keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
