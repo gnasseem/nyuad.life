@@ -1,5 +1,5 @@
 /** Email verification and encrypted sessions; the shared account key keeps posts owned across devices. */
-import { createHash, createHmac, randomInt } from 'node:crypto';
+import { createHash, createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { addCookies, readCookies, seal, unseal } from './chatgpt.ts';
 import { ApiError } from './http.ts';
@@ -8,7 +8,8 @@ import type { BoardStore } from './board-store.ts';
 
 const COOKIE = 'nyuad_session';
 const SESSION_MS = 30 * 24 * 60 * 60_000;
-export interface EmailSession { netId: string; key: string; exp: number }
+/** `via: 'code'` marks a session opened with the shared access code rather than a verified NYU email. */
+export interface EmailSession { netId: string; key: string; exp: number; via?: 'code' }
 function secret(): Buffer {
   const value = process.env.SESSION_SECRET ?? '';
   if (value.length < 32) throw new ApiError(503, 'Email login needs a SESSION_SECRET of at least 32 characters.', 'auth_unavailable');
@@ -38,10 +39,21 @@ export function requireEmailSession(req: IncomingMessage): EmailSession {
   if (!session) throw new ApiError(401, 'Log in with the code sent to your NYU email.', 'signup_required');
   return session;
 }
-export function setEmailSession(req: IncomingMessage, res: ServerResponse, netId: string): string {
+export function setEmailSession(req: IncomingMessage, res: ServerResponse, netId: string, via?: 'code'): string {
   const key = accountKey(netId);
-  addCookies(res, [cookie(req, seal(secret(), { netId, key, exp: Date.now() + SESSION_MS }), SESSION_MS / 1000)]);
+  const session: EmailSession = { netId, key, exp: Date.now() + SESSION_MS, ...(via ? { via } : {}) };
+  addCookies(res, [cookie(req, seal(secret(), session), SESSION_MS / 1000)]);
   return key;
+}
+/**
+ * The shared access code (ROR_ACCESS_CODE) that lets anyone who has it in without verifying an NYU email. Compared
+ * case-insensitively and in constant time. Throws when the code is wrong or none is configured.
+ */
+export function checkAccessCode(input: unknown, env: NodeJS.ProcessEnv = process.env): void {
+  const expected = (env.ROR_ACCESS_CODE ?? '').trim().toLowerCase();
+  if (expected.length < 6) throw new ApiError(503, 'Access codes are not set up on this server yet.', 'auth_unavailable');
+  const digest = (value: string) => createHash('sha256').update(value).digest();
+  if (!timingSafeEqual(digest(String(input ?? '').trim().toLowerCase()), digest(expected))) throw new ApiError(400, 'That access code is not right.', 'bad_access_code');
 }
 export function clearEmailSession(req: IncomingMessage, res: ServerResponse): void { addCookies(res, [cookie(req, '', 0)]); }
 function cookie(req: IncomingMessage, value: string, seconds: number): string {

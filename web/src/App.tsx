@@ -374,7 +374,7 @@ export function App() {
         <Suspense fallback={null}>
           <Welcome
             tour={!onboarded && !resignup}
-            reason={resignup && profile ? 'Verify your NYU email to log in on this device.' : undefined}
+            reason={resignup && profile ? 'Enter your NetID and the access code to log in on this device.' : undefined}
             onToured={() => {
               saveOnboarded();
               setOnboarded(true);

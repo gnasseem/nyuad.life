@@ -640,6 +640,8 @@ export const api = {
     me: () => request<{ netId: string; key: string; profile: Profile | null }>('/api/board?op=auth_me'),
     send: (email: string) => post<{ email: string }>('/api/board', { op: 'auth_send', email }),
     verify: (email: string, code: string) => post<{ netId: string; key: string; profile: Profile | null }>('/api/board', { op: 'auth_verify', email, code }),
+    /** Logs in with the shared access code under the given NetID; no email is sent. */
+    code: (netId: string, code: string) => post<{ netId: string; key: string; profile: Profile | null }>('/api/board', { op: 'auth_code', netId, code }),
     logout: () => post<{ ok: boolean }>('/api/board', { op: 'auth_logout' }),
   },
   board: {

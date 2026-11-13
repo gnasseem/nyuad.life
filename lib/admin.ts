@@ -17,7 +17,8 @@ export function adminConfig(env: NodeJS.ProcessEnv = process.env): Set<string> {
 }
 export async function adminSession(cfg: Set<string>, req: IncomingMessage): Promise<{ jti: string } | null> {
   const session = emailSession(req);
-  if (!session || !cfg.has(session.netId)) return null;
+  // The shared access code never grants admin: administrators verify their NYU email.
+  if (!session || session.via === 'code' || !cfg.has(session.netId)) return null;
   const store = boardStore();
   if (!store || await store.isBanned(session.netId) || !await store.getProfile(session.netId)) return null;
   return { jti: session.netId };

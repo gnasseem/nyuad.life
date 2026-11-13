@@ -31,7 +31,7 @@ export function SettingsPage() {
   };
 
   const forget = async () => {
-    if (!window.confirm('Clear conversations, your plan, profile details and preferences from this browser? You can log in again with your NYU email.')) return;
+    if (!window.confirm('Clear conversations, your plan, profile details and preferences from this browser? You can log in again with your NetID and the access code.')) return;
     await api.auth.logout();
     forgetDevice();
     setProfile(null);
@@ -92,7 +92,7 @@ export function SettingsPage() {
 
       <section className="settings-section">
         <h2>Account</h2>
-        <div className="settings-row"><div className="text"><b>{profile ? `${profile.netId}@nyu.edu` : 'Not logged in'}</b><span>Use this email to log in on your phone or laptop.</span></div>
+        <div className="settings-row"><div className="text"><b>{profile ? `${profile.netId}@nyu.edu` : 'Not logged in'}</b><span>Use this NetID and the access code to log in on your phone or laptop.</span></div>
           <button type="button" className="btn" onClick={() => void logout()} disabled={loggingOut}>{loggingOut ? 'Logging out…' : 'Log out'}</button>
         </div>
       </section>

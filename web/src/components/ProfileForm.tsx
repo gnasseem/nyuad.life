@@ -14,11 +14,11 @@ const MAJORS = [
 ];
 
 /** Name, NetID, major and year. Used as the sign-up step every new visitor goes through, and to edit them later. */
-/** The three steps of signing up, shown above the form when `steps` is set. */
-function Steps({ at }: { at: 0 | 1 | 2 }) {
+/** The steps of signing up, shown above the form when `steps` is set. */
+function Steps({ at, labels }: { at: number; labels: string[] }) {
   return (
-    <ol className="auth-steps" aria-label={`Step ${at + 1} of 3`}>
-      {['Email', 'Code', 'Your details'].map((label, i) => (
+    <ol className="auth-steps" aria-label={`Step ${at + 1} of ${labels.length}`}>
+      {labels.map((label, i) => (
         <li key={label} className={i < at ? 'done' : i === at ? 'now' : undefined} aria-current={i === at ? 'step' : undefined}>
           <span>{i + 1}</span>
           {label}
@@ -39,6 +39,10 @@ export function ProfileForm({ onDone, submitLabel = 'Save', steps = false }: { o
   const [email, setEmail] = useState(profile ? `${profile.netId}@nyu.edu` : '');
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
+  // The shared access code is the way in for now; NYU email stays for administrators.
+  const [byEmail, setByEmail] = useState(false);
+  const [accessCode, setAccessCode] = useState('');
+  const stepLabels = byEmail ? ['Email', 'Code', 'Your details'] : ['Access code', 'Your details'];
   const [retryAt, setRetryAt] = useState(0);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -82,9 +86,38 @@ export function ProfileForm({ onDone, submitLabel = 'Save', steps = false }: { o
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not log in.'); }
     finally { setSaving(false); }
   };
+  const enter = async (event: FormEvent) => {
+    event.preventDefault();
+    setSaving(true); setError('');
+    try {
+      const result = await api.auth.code(netId.trim().toLowerCase(), accessCode);
+      saveAccountKey(result.key); setNetId(result.netId); setVerified(true);
+      if (result.profile) { setProfile(result.profile); onDone(result.profile); }
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not get in.'); }
+    finally { setSaving(false); }
+  };
+  if (!verified && !byEmail) return (
+    <form className="stack auth-form" onSubmit={(event) => void enter(event)}>
+      {steps && <Steps at={0} labels={stepLabels} />}
+      <p className="muted">Enter your NetID and the access code you were given.</p>
+      <div className="field">
+        <label htmlFor="pf-login-netid">NetID</label>
+        <input id="pf-login-netid" className="input" value={netId} onChange={(event) => setNetId(event.target.value)} placeholder="abc1234" autoComplete="username" autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={14} required data-autofocus />
+      </div>
+      <div className="field">
+        <label htmlFor="pf-access">Access code</label>
+        <input id="pf-access" className="input" value={accessCode} onChange={(event) => setAccessCode(event.target.value)} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={64} required />
+      </div>
+      {error && <div className="alert error" role="alert">{error}</div>}
+      <button type="submit" className="btn primary" disabled={saving}>{saving ? 'Please wait…' : 'Continue'}</button>
+      <div className="actions">
+        <button type="button" className="btn ghost" disabled={saving} onClick={() => { setByEmail(true); setError(''); }}>Admin? Log in with NYU email</button>
+      </div>
+    </form>
+  );
   if (!verified) return (
     <form className="stack auth-form" onSubmit={(event) => void login(event)}>
-      {steps && <Steps at={sent ? 1 : 0} />}
+      {steps && <Steps at={sent ? 1 : 0} labels={stepLabels} />}
       <p className="muted">Log in or create an account with your NYU email. Your account works on every device.</p>
       <div className="field">
         <label htmlFor="pf-email">NYU email</label>
@@ -106,11 +139,14 @@ export function ProfileForm({ onDone, submitLabel = 'Save', steps = false }: { o
         }}>{now < retryAt ? `Resend in ${Math.ceil((retryAt - now) / 1000)}s` : 'Resend code'}</button>
         <button type="button" className="btn ghost" disabled={saving} onClick={() => { setSent(false); setCode(''); setError(''); }}>Change email</button>
       </div>}
+      {!sent && <div className="actions">
+        <button type="button" className="btn ghost" disabled={saving} onClick={() => { setByEmail(false); setError(''); }}>Use an access code instead</button>
+      </div>}
     </form>
   );
   return (
     <form className="stack" style={{ gap: 14 }} onSubmit={(event) => void submit(event)}>
-      {steps && <Steps at={2} />}
+      {steps && <Steps at={stepLabels.length - 1} labels={stepLabels} />}
       <div className="form-grid">
         <div className="field">
           <label htmlFor="pf-name">Name</label>

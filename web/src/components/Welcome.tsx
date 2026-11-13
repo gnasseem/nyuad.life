@@ -139,7 +139,7 @@ export function Welcome({ tour, reason, onToured, onDone }: { tour: boolean; rea
         <div className="welcome-signup-wrap">
           <div className="welcome-signup">
             <h2 id="welcome-title" tabIndex={-1}>Log in to nyuad.life</h2>
-            <p>{reason || 'Use your NYU email to log in or create an account. It works on every device.'}</p>
+            <p>{reason || 'Enter your NetID and the access code to get in.'}</p>
             <ProfileForm onDone={onDone} submitLabel="Get started" steps />
             <p className="welcome-note">{INDEPENDENT}</p>
           </div>
